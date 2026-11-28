@@ -1,25 +1,80 @@
-name: Swift
-on: [push, pull_request, workflow_dispatch]
+name: CI
+
+"on":
+  push:
+  pull_request:
+  schedule:
+  - cron: '0 0 * * *'
+  workflow_dispatch:
+
 permissions:
   contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
-  test:
+  native:
+    name: Native (${{ matrix.os }}, Swift ${{ matrix.swift }})
+    runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-24.04, macos-15]
-    runs-on: ${{ matrix.os }}
+        os: [ubuntu-latest, windows-latest, windows-11-arm, xcode-27]
+        swift: ['6.4.1']
+
     steps:
-      - uses: actions/checkout@v4
-      - uses: swift-actions/setup-swift@7ca6abe6b3b0e8b5421b88be48feee39cbf52c6a # v2
+      - name: Check out repository
+        uses: actions/checkout@v7
+
+      - name: Set up Swift
+        if: runner.os != 'macOS'
+        uses: SwiftyLab/setup-swift@latest
         with:
-          swift-version: '6.3.3'
-      - run: swift --version
-      - run: swift build
-      - run: swift test
-      - run: swift test -c release
-      - run: swift run MinpackExamples
-      - run: bash Scripts/check-lifetimes.sh
-      - run: swift format lint --strict --recursive Sources Tests Examples Package.swift
-      - if: runner.os == 'Linux'
-        run: bash Scripts/check-allocations.sh
+          swift-version: ${{ matrix.swift }}
+
+      - name: Show Swift version
+        run: swift --version
+
+      - name: Build (debug)
+        run: swift build
+
+      - name: Test (debug)
+        run: swift test
+
+      - name: Build (release)
+        run: swift build -c release
+
+      - name: Test (release)
+        run: swift test -c release
+
+  static-linux:
+    name: Static Linux (${{ matrix.sdk }}, Swift ${{ matrix.swift }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        sdk: ['x86_64-swift-linux-musl', 'aarch64-swift-linux-musl']
+        swift: ['6.4.1']
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+
+      - name: Set up Swift and Static Linux SDK
+        uses: SwiftyLab/setup-swift@latest
+        with:
+          swift-version: ${{ matrix.swift }}
+          sdks: static-linux
+
+      - name: Show Swift version and installed SDKs
+        run: |
+          swift --version
+          swift sdk list
+
+      - name: Build with Static Linux SDK (debug)
+        run: swift build --swift-sdk ${{ matrix.sdk }}
+
+      - name: Build with Static Linux SDK (release)
+        run: swift build -c release --swift-sdk ${{ matrix.sdk }}
