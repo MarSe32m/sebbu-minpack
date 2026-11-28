@@ -1,0 +1,15 @@
+{
+  "originHash" : "22c6b561d6ba15c2ff67a8dbfe54efb00fda35420777ef53c154f4afdf65e39c",
+  "pins" : [
+    {
+      "identity" : "sebbu-cminpack",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/MarSe32m/sebbu-cminpack.git",
+      "state" : {
+        "revision" : "922069040f062aae5f8532dae67ee1f5a83196c7",
+        "version" : "1.3.16"
+      }
+    }
+  ],
+  "version" : 3
+}

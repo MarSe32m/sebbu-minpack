@@ -1,0 +1,10 @@
+sebbu-minpack is a Swift interface to sebbu-cminpack by Sebastian Toivonen.
+The dependency packages CMinpack, Frederic Devernay's C rewrite of MINPACK.
+MINPACK was developed at Argonne National Laboratory by Jorge J. More,
+Burton S. Garbow, Kenneth E. Hillstrom, and collaborators.
+
+This product includes software developed by the University of Chicago,
+as Operator of Argonne National Laboratory.
+
+The Swift wrapper is MIT licensed. Dependency license notices are reproduced in
+ThirdPartyNotices/sebbu-cminpack-MIT.txt and ThirdPartyNotices/MINPACK.txt.
