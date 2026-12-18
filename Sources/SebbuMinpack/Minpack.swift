@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Sebastian Toivonen
 // SPDX-License-Identifier: MIT
 
-/// Nonlinear equations and unconstrained nonlinear least squares using CMinpack.
+/// Nonlinear equations and optionally bounded nonlinear least squares using CMinpack.
 public enum Minpack {}
 
 extension Minpack {

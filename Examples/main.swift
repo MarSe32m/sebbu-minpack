@@ -52,6 +52,17 @@ precondition(abs(analytic.solution[0] - numerical.solution[0]) < 1e-6)
 precondition(abs(analytic.cost - 3) < 1e-10)
 print("Linear fit:", analytic.solution, "irreducible cost:", analytic.cost)
 
+// Using bounds. Constraining the slope to at most 1 changes the optimal x[0] to 2.5
+let bounded = try Minpack.leastSquares(
+    initialGuess: [0, 0],
+    residualCount: t.count,
+    options: .init(bounds: [.unbounded, .atMost(1)]),
+    residuals: residual
+)
+precondition(bounded.isConverged && bounded.solution[1] == 1)
+precondition(abs(bounded.solution[0] - 2.5) < 1e-6 && abs(bounded.cost - 5.5) < 1e-10)
+print("Bounded fit", bounded.solution, "cost", bounded.cost)
+
 // Using a reusable solver
 var solver = try Minpack.LeastSquaresSolver(parameterCount: 2, residualCount: t.count)
 var parameters = [0.0, 0.0]

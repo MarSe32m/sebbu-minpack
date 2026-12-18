@@ -40,15 +40,8 @@ extension Workspace {
     ) throws -> RunResult {
         try withoutActuallyEscaping(residuals) { residuals in
             let layout = self.layout
-            guard x.count == layout.n else {
-                throw Minpack.Error.invalidDimension(
-                    name: "initialGuess.count",
-                    value: x.count,
-                    requirement: "must equal \(layout.n)"
-                )
-            }
-            let config = try options.forAlgorithm(algorithm)
-            try validateFinite(x.span, context: "initialGuess")
+            try layout.validateInitialGuess(x.span)
+            let config = try options.forAlgorithm(algorithm, bounded: layout.box != nil)
             
             for i in 0..<layout.n {
                 if case .diagonal(let values) = options.scaling {
@@ -76,6 +69,9 @@ extension Workspace {
                     storage.withUnsafeMutableBufferPointer { buffer in
                         pivots.withUnsafeMutableBufferPointer { pivotBuffer in
                             let p = buffer.baseAddress!
+                            let lb = layout.box.map { UnsafePointer(p + $0.lb) }
+                            let ub = layout.box.map { UnsafePointer(p + $0.ub) }
+                            let wab = layout.box.map { p + $0.wab }
                             switch algorithm {
                                 case .hybrd:
                                     return hybrd(
@@ -134,12 +130,14 @@ extension Workspace {
                                         p + layout.wa4
                                     )
                                 case .lmdif:
-                                    return lmdif(
+                                    return lmdif_bc(
                                         leastSquaresNumericalCallback,
                                         contextPointer,
                                         m,
                                         n,
                                         xBuffer.baseAddress!,
+                                        lb,
+                                        ub,
                                         p + layout.f,
                                         options.ftol,
                                         options.xtol,
@@ -158,15 +156,18 @@ extension Workspace {
                                         p + layout.wa1,
                                         p + layout.wa2,
                                         p + layout.wa3,
-                                        p + layout.wa4
+                                        p + layout.wa4,
+                                        wab
                                     )
                                 case .lmder:
-                                    return lmder(
+                                    return lmder_bc(
                                         leastSquaresAnalyticCallback,
                                         contextPointer,
                                         m,
                                         n,
                                         xBuffer.baseAddress!,
+                                        lb,
+                                        ub,
                                         p + layout.f,
                                         p + layout.jac,
                                         ld,
@@ -185,15 +186,18 @@ extension Workspace {
                                         p + layout.wa1,
                                         p + layout.wa2,
                                         p + layout.wa3,
-                                        p + layout.wa4
+                                        p + layout.wa4,
+                                        wab
                                     )
                                 case .lmstr:
-                                    return lmstr(
+                                    return lmstr_bc(
                                         leastSquaresRowCallback,
                                         contextPointer,
                                         m,
                                         n,
                                         xBuffer.baseAddress!,
+                                        lb,
+                                        ub,
                                         p + layout.f,
                                         p + layout.jac,
                                         ld,
@@ -212,7 +216,8 @@ extension Workspace {
                                         p + layout.wa1,
                                         p + layout.wa2,
                                         p + layout.wa3,
-                                        p + layout.wa4
+                                        p + layout.wa4,
+                                        wab
                                     )
                             }
                         }

@@ -14,9 +14,11 @@ extension Minpack {
         
         @inlinable
         public init(parameterCount: Int, residualCount: Int, options: LeastSquaresOptions = .init()) throws {
-            let layout = try WorkspaceLayout(n: parameterCount, m: residualCount, root: false)
+            let layout = try WorkspaceLayout(
+                n: parameterCount, m: residualCount, root: false, bounds: options.bounds
+            )
             validated = try ValidatedOptions(options, n: parameterCount)
-            _ = try validated.forAlgorithm(.lmdif)
+            _ = try validated.forAlgorithm(.lmdif, bounded: layout.box != nil)
             self.parameterCount = parameterCount
             self.residualCount = residualCount
             self.options = options

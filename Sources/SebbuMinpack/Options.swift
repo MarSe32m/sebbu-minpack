@@ -42,6 +42,9 @@ extension Minpack {
 
 extension Minpack {
     public struct LeastSquaresOptions: Sendable {
+        /// One inclusive bound per parameter in initial-guess order, or nil for no bounds.
+        /// Starting values must be feasible, including on each call to a reusable solver.
+        public var bounds: [Bound]?
         public var functionTolerance: Double
         public var parameterTolerance: Double
         public var gradientTolerance: Double
@@ -52,6 +55,7 @@ extension Minpack {
         
         @inlinable
         public init(
+            bounds: [Bound]? = nil,
             functionTolerance: Double = 1e-8,
             parameterTolerance: Double = 1e-8,
             gradientTolerance: Double = 1e-8,
@@ -60,6 +64,7 @@ extension Minpack {
             scaling: Scaling = .automatic,
             finiteDifferences: FiniteDifferences = .automatic
         ) {
+            self.bounds = bounds
             self.functionTolerance = functionTolerance
             self.parameterTolerance = parameterTolerance
             self.gradientTolerance = gradientTolerance

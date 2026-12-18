@@ -13,7 +13,7 @@ let package = Package(
         .library(name: "SebbuMinpack", targets: ["SebbuMinpack"])
     ],
     dependencies: [
-        .package(url: "https://github.com/MarSe32m/sebbu-cminpack.git", exact: "1.3.16")
+        .package(url: "https://github.com/MarSe32m/sebbu-cminpack.git", exact: "1.4.0")
     ],
     targets: [
         .target(

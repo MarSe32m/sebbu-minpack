@@ -52,6 +52,25 @@ package func validateTolerance(_ value: Double, name: String) throws(Minpack.Err
     }
 }
 
+@inlinable
+func validatedBounds(_ bounds: [Minpack.Bound]?, n: Int) throws(Minpack.Error) -> [Minpack.Bound]? {
+    guard let bounds else { return nil }
+    guard bounds.count == n else {
+        throw .invalidDimension(name: "bounds.count", value: bounds.count, requirement: "must equal \(n)")
+    }
+    var bounded = false
+    for (i, bound) in bounds.enumerated() {
+        guard bound.lower <= bound.upper, bound.lower < .infinity, bound.upper > -.infinity else {
+            throw .invalidOption(
+                name: "bounds[\(i)]",
+                requirement: "lower must not exceed upper and the interval must contain a finite value"
+            )
+        }
+        if bound.lower.isFinite || bound.upper.isFinite { bounded = true }
+    }
+    return bounded ? bounds : nil
+}
+
 @usableFromInline
 package struct ValidatedOptions {
     @usableFromInline
@@ -159,7 +178,7 @@ package struct ValidatedOptions {
     }
     
     @inlinable
-    func forAlgorithm(_ algorithm: Algorithm) throws -> (maxfev: CInt, epsfcn: Double, mode: CInt) {
+    func forAlgorithm(_ algorithm: Algorithm, bounded: Bool = false) throws -> (maxfev: CInt, epsfcn: Double, mode: CInt) {
         var epsfcn = 0.0
         if case .estimatedFunctionError(let error) = finiteDifferences {
             guard !algorithm.isAnalytic else {
@@ -177,7 +196,8 @@ package struct ValidatedOptions {
             let nPlusOne = try checkedAdd(parameterCount, 1, "default evaluation limit")
             limit = try checkedMultiply(algorithm.isAnalytic ? 100 : 200, nPlusOne, "default evaluation limit")
         }
-        let headroom = try checkedAdd(parameterCount, 1, "evaluation counter headroom")
+        let probes = try checkedMultiply(parameterCount, bounded && algorithm == .lmdif ? 2 : 1, "Jacobian probes")
+        let headroom = try checkedAdd(probes, 1, "evaluation counter headroom")
         guard limit <= Int(CInt.max) - headroom else {
             throw Minpack.Error.sizeOverflow(context: "evaluation limit plus iteration headroom exceeds CInt")
         }

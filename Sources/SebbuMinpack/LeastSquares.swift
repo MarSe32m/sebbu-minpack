@@ -124,13 +124,13 @@ extension Minpack {
         jacobianRow: JacobianRowFunction? = nil
     ) throws -> LeastSquaresResult {
         let n = initialGuess.count
-        let layout = try WorkspaceLayout(n: n, m: m, root: false, rowWise: jacobianRow != nil)
+        let layout = try WorkspaceLayout(n: n, m: m, root: false, rowWise: jacobianRow != nil, bounds: options.bounds)
         let validated = try ValidatedOptions(options, n: n)
         let algorithm: Algorithm = jacobianRow != nil ? .lmstr : (
             jacobian == nil ? .lmdif : .lmder
         )
-        _ = try validated.forAlgorithm(algorithm)
-        try validateFinite(initialGuess, context: "initialGuess")
+        _ = try validated.forAlgorithm(algorithm, bounded: layout.box != nil)
+        try layout.validateInitialGuess(initialGuess)
         var x = ownedCopy(initialGuess)
         var workspace = Workspace(layout: layout, root: false)
         

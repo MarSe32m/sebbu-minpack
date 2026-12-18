@@ -7,7 +7,7 @@ The package builds on [sebbu-cminpack](https://github.com/MarSe32m/sebbu-cminpac
 
 ## Features
 
-- Nonlinear least-squares optimization using the Levenberg–Marquardt algorithm.
+- Nonlinear least-squares optimization with optional bounds on individual parameters.
 - Nonlinear equation solving using Powell's hybrid method.
 - Numerical, analytic and row-wise Jacobian evaluation.
 - Modern `Span` and `MutableSpan`-based callbacks.
@@ -21,7 +21,7 @@ Add the package to your `Package.swift` dependencies:
 ```swift
 .package(
     url: "https://github.com/MarSe32m/sebbu-minpack.git",
-    from: "0.1.0"
+    from: "0.2.0"
 )
 ```
 
@@ -59,6 +59,38 @@ print(result.cost)        // Approximately 0.0
 print(result.isConverged)
 ```
 
+### Bounded least squares
+
+For bounded least squares, one `Minpack.Bound` is supplied for each entry of the initial guess, in the same order.
+For example, here we have the slope capped at 1:
+
+```swift
+let t = [0.0, 1, 2, 3]
+let y = [2.0, 1, 6, 7]
+let options = Minpack.LeastSquaresOptions(bounds: [.unbounded, .atMost(1)])
+let fit = try Minpack.leastSquares(
+    initialGuess: [0, 0],
+    residualCount: t.count,
+    options: options
+) { x, f in
+    for i in t.indices { f[i] = x[0] + x[1] * t[i] - y[i] }
+}
+print(fit.solution)   // Approximately [2.5, 1]
+print(fit.cost)       // Approximately 5.5
+```
+
+The unconstrained fit would give `[1, 2]`. With the slope at its limit, the best
+`x[0]` moves to 2.5. The same options work with a dense or row-wise
+Jacobian and with `Minpack.LeastSquaresSolver`.
+
+| Bound | Allowed values |
+|---|---|
+| `.unbounded` | Any finite value |
+| `.atLeast(0)` | x ≥ 0 |
+| `.atMost(1)` | x ≤ 1 |
+| `.within(0...1)` | 0 ≤ x ≤ 1 |
+| `.fixed(2)` | x = 2 |
+
 ### Nonlinear equation solving
 
 Solve a system of nonlinear equations:
@@ -80,13 +112,13 @@ print(result.isConverged)
 
 | CMINPACK routine | Method | Jacobian |
 |---|---|---|
-| `lmdif` | Levenberg–Marquardt | Numerical |
-| `lmder` | Levenberg–Marquardt | Analytic |
-| `lmstr` | Levenberg–Marquardt | Row-wise analytic |
+| `lmdif_bc` | Levenberg–Marquardt | Numerical |
+| `lmder_bc` | Levenberg–Marquardt | Analytic |
+| `lmstr_bc` | Levenberg–Marquardt | Row-wise analytic |
 | `hybrd` | Powell's hybrid method | Numerical |
 | `hybrj` | Powell's hybrid method | Analytic |
 
-Additional examples, including analytic Jacobians and reusable solver workspaces, are available in [Examples](Examples/main.swift).
+Additional examples are available in [Examples](Examples/main.swift).
 
 ## Testing
 
